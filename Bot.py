@@ -5,9 +5,19 @@ import aiohttp
 from aiohttp import web
 from aiogram import Bot, Dispatcher, types
 from aiogram.filters import Command
+from aiogram.types import ReplyKeyboardMarkup, KeyboardButton  # ← добавили
 
 BOT_TOKEN = "9172751071:AAHehVXdFPsR6qNOk2Evu0raw0UES6YUG4k"
 WEBHOOK_PATH = f"/bot/{BOT_TOKEN}"
+
+# Создаём постоянную клавиатуру
+kb_main = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text="Узнать курс 💰")],
+        [KeyboardButton(text="Отписаться 🚫")]
+    ],
+    resize_keyboard=True  # кнопки будут компактными
+)
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
@@ -33,22 +43,33 @@ async def get_gold_price() -> int | None:
 @dp.message(Command("start"))
 async def cmd_start(message: types.Message):
     subscribers.add(message.chat.id)
-    await message.answer("✅ Подписался на курс золота.\n/price — узнать сейчас\n/unsubscribe — отписаться")
+    await message.answer(
+        "✅ Подписался на курс золота. Выбери действие:",
+        reply_markup=kb_main  # ← отправляем клавиатуру
+    )
 
 
-@dp.message(Command("unsubscribe"))
-async def cmd_unsubscribe(message: types.Message):
-    subscribers.discard(message.chat.id)
-    await message.answer("❌ Отписался.")
-
-
-@dp.message(Command("price"))
-async def cmd_price(message: types.Message):
+# Обработчик нажатия кнопки «Узнать курс»
+@dp.message(lambda msg: msg.text == "Узнать курс 💰")
+async def handle_get_price(message: types.Message):
     p = await get_gold_price()
     if p is not None:
         await message.answer(f"💰 Курс золота: {p:,} $".replace(",", " "))
     else:
         await message.answer("Не удалось получить курс.")
+
+
+# Обработчик нажатия кнопки «Отписаться»
+@dp.message(lambda msg: msg.text == "Отписаться 🚫")
+async def handle_unsubscribe(message: types.Message):
+    subscribers.discard(message.chat.id)
+    await message.answer("❌ Отписался.", reply_markup=types.ReplyKeyboardRemove())  # убираем кнопки
+
+
+# Оставляем команду /price для тех, кто привык писать текстом
+@dp.message(Command("price"))
+async def cmd_price(message: types.Message):
+    await handle_get_price(message)
 
 
 async def hourly_broadcast():
@@ -70,7 +91,6 @@ async def hourly_broadcast():
 
 
 async def on_startup(bot: Bot):
-    # URL твоего сервиса на Render, например https://my-bot.onrender.com
     external_url = os.environ.get("RENDER_EXTERNAL_URL") or "https://твой-сервис.onrender.com"
     webhook_url = f"{external_url}{WEBHOOK_PATH}"
     await bot.set_webhook(webhook_url)
@@ -80,7 +100,6 @@ async def on_startup(bot: Bot):
 
 async def handle(request):
     import json
-    # ...
     update = types.Update.model_validate_json(await request.text())
     await dp.feed_update(bot, update)
     return web.Response(status=200)
@@ -98,7 +117,6 @@ async def main():
     await site.start()
     print(f"⚡️ Webhook-сервер запущен на порту {port}")
 
-    # Держим процесс живым
     while True:
         await asyncio.sleep(3600)
 
