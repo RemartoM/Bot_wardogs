@@ -79,7 +79,9 @@ async def on_startup(bot: Bot):
 
 
 async def handle(request):
-    update = types.Update.parse_raw(await request.text())
+    import json
+    # ...
+    update = types.Update.model_validate_json(await request.text())
     await dp.feed_update(bot, update)
     return web.Response(status=200)
 
