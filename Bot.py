@@ -1,6 +1,7 @@
 import asyncio
 import os
 import re
+import aiohttp
 from aiohttp import web
 from aiogram import Bot, Dispatcher, types
 from aiogram.filters import Command
