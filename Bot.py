@@ -7,7 +7,7 @@ from aiogram import Bot, Dispatcher, types
 from aiogram.filters import Command
 from aiogram.types import ReplyKeyboardMarkup, KeyboardButton  # ← добавили
 
-BOT_TOKEN = "9172751071:AAHehVXdFPsR6qNOk2Evu0raw0UES6YUG4k"
+BOT_TOKEN = os.environ.get("BOT_TOKEN")
 WEBHOOK_PATH = f"/bot/{BOT_TOKEN}"
 
 # Создаём постоянную клавиатуру
